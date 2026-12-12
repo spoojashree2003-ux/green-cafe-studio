@@ -19,23 +19,16 @@ export default function ContactForm({ config, onSubmit }: Props) {
   const [message, setMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+
   const [status, setStatus] = useState<
     "idle" | "sending" | "success" | "error"
   >("idle");
-
-  // Reset the selected topic when the business changes.
-  const topicsKey = config.topics.join("|");
-  useState(() => topicsKey);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAttemptedSubmit(true);
 
     if (!name.trim() || !email.trim() || !topic.trim() || !message.trim()) {
-      setStatus("error");
-      return;
-    }
-    if (!name.trim() || !email.trim() || !message.trim()) {
       setErrorMessage("Please fill in all required fields.");
       setStatus("error");
       return;
@@ -43,14 +36,18 @@ export default function ContactForm({ config, onSubmit }: Props) {
 
     setErrorMessage("");
     setStatus("sending");
+
     try {
       await onSubmit({ name, email, topic, message });
+
       setStatus("success");
       setName("");
       setEmail("");
       setMessage("");
       setTopic(config.topics[0] ?? "");
+      setAttemptedSubmit(false);
     } catch {
+      setErrorMessage("Unable to send your message. Please try again.");
       setStatus("error");
     }
   }
@@ -81,9 +78,11 @@ export default function ContactForm({ config, onSubmit }: Props) {
                 required
               />
             </label>
+
             {attemptedSubmit && !name.trim() && (
               <small className="error-message">Name is required.</small>
             )}
+
             <label>
               Email address
               <input
@@ -94,10 +93,12 @@ export default function ContactForm({ config, onSubmit }: Props) {
                 required
               />
             </label>
+
             {attemptedSubmit && !email.trim() && (
               <small className="error-message">Email is required.</small>
             )}
           </div>
+
           <label>
             What can we help you with?
             <select
@@ -106,13 +107,17 @@ export default function ContactForm({ config, onSubmit }: Props) {
               required
             >
               {config.topics.map((item) => (
-                <option key={item}>{item}</option>
+                <option key={item} value={item}>
+                  {item}
+                </option>
               ))}
             </select>
           </label>
+
           {attemptedSubmit && !topic.trim() && (
             <small className="error-message">Please select a topic.</small>
           )}
+
           <label>
             Your message
             <textarea
@@ -123,8 +128,15 @@ export default function ContactForm({ config, onSubmit }: Props) {
               required
             />
           </label>
+
           {attemptedSubmit && !message.trim() && (
             <small className="error-message">Message is required.</small>
+          )}
+
+          {errorMessage && (
+            <p className="error-message" role="alert">
+              {errorMessage}
+            </p>
           )}
 
           <button
@@ -135,11 +147,13 @@ export default function ContactForm({ config, onSubmit }: Props) {
             {status === "sending" ? "Sending..." : config.submitLabel}{" "}
             <Send size={16} />
           </button>
+
           <p className="form-footnote">
             This is a demo form. Your details are not sent to a real business.
           </p>
         </form>
       )}
+
       {status === "success" && (
         <button className="text-button" onClick={() => setStatus("idle")}>
           Send another message
